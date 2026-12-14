@@ -15,9 +15,13 @@ export const ROLES = [
   { id: 'software-engineering', name: 'Software engineering', re: /software|developer|backend|back-end|frontend|front-end|full.?stack|\bios\b|android|programmer|\bsde\b|engineering manager|web engineer|mobile engineer|staff engineer|\b(senior|sr\.?|principal|lead) engineer\b/i, blurb: 'Software engineers across the stack' },
 ];
 
+const NON_TECH = new Set(['sales', 'marketing', 'customer-success', 'recruiting-people', 'finance', 'operations', 'design', 'product-management']);
+const TECH_TITLE = /software|backend|back-end|frontend|front-end|full.?stack|developer|data engineer|machine learning|devops|\bsre\b|security engineer|infrastructure engineer|platform engineer/i;
 export const roleOf = (job) => {
   const t = job.title || '';
-  const hit = ROLES.find((r) => r.re.test(t)) || (job.department && ROLES.find((r) => r.re.test(job.department)));
+  let hit = ROLES.find((r) => r.re.test(t));
+  if (hit && NON_TECH.has(hit.id) && TECH_TITLE.test(t)) hit = ROLES.find((r) => !NON_TECH.has(r.id) && r.re.test(t)) || null;
+  if (!hit && job.department) hit = ROLES.find((r) => r.re.test(job.department));
   return hit ? hit.id : null;
 };
 

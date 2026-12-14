@@ -25,7 +25,7 @@ export function buildLeads(jobs, companies, now = Date.now()) {
     list.sort((a, b) => (b.posted || '').localeCompare(a.posted || ''));
     const newest = list[0];
     const age = daysAgo(newest.posted, now);
-    const locs = [...new Set(list.map((j) => j.location).filter(Boolean))];
+    const locs = [...new Set(list.map((j) => j.location).filter((x) => x && !/^(hybrid|in-?office|distributed|on-?site)$/i.test(x.trim())))];
     const regions = [...new Set(list.map((j) => (j.remote ? 'Remote' : regionOf(j.location))))];
     leads.push({
       company: c.name, role, ats: c.ats,

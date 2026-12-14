@@ -24,13 +24,25 @@
       }).catch(function () { out.textContent = 'Search is unavailable right now. Browse the role lists below.'; });
     });
   }
+  var pick = document.getElementById('role-pick');
+  if (pick) pick.addEventListener('change', function () { if (pick.value) location.href = pick.getAttribute('data-base') + 'roles/' + pick.value + '/'; });
+  [].forEach.call(document.querySelectorAll('.chip.ex'), function (b) { b.addEventListener('click', function () { document.getElementById('q').value = b.textContent; form.requestSubmit(); }); });
+  var region = '';
   var f = document.getElementById('row-filter');
   if (f) {
     var rows = [].slice.call(document.querySelectorAll('#leads tbody tr')), live = document.getElementById('filter-count');
-    f.addEventListener('input', function () {
+    var apply = function () {
       var q = f.value.trim().toLowerCase(), n = 0;
-      rows.forEach(function (r) { var m = !q || r.textContent.toLowerCase().indexOf(q) > -1; r.hidden = !m; if (m) n++; });
-      live.textContent = q ? n + ' of ' + rows.length + ' rows match' : '';
+      rows.forEach(function (r) { var m = (!q || r.textContent.toLowerCase().indexOf(q) > -1) && (!region || (r.getAttribute('data-regions') || '').split('|').indexOf(region) > -1); r.hidden = !m; if (m) n++; });
+      live.textContent = q || region ? n + ' of ' + rows.length + ' rows match' : '';
+    };
+    f.addEventListener('input', apply);
+    [].forEach.call(document.querySelectorAll('.regions .chip'), function (b) {
+      b.addEventListener('click', function () {
+        region = b.getAttribute('data-region');
+        [].forEach.call(document.querySelectorAll('.regions .chip'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        apply();
+      });
     });
   }
 })();
