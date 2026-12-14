@@ -1,9 +1,9 @@
 {
   "enabled": false,
-  "provider": "",
+  "provider": "gumroad",
   "checkoutUrl": "",
   "currency": "EUR",
-  "plannedPriceRole": 29,
-  "plannedPriceBundle": 79,
-  "note": "Payments are OFF. To enable: owner creates a payment-link account (e.g. Gumroad/Lemon Squeezy/Stripe Payment Link), then set enabled=true, provider and checkoutUrl and redeploy. See docs/PREMIUM.md."
+  "priceMonthly": 19,
+  "productName": "All roles, refreshed weekly",
+  "note": "Payments are OFF. To turn on: paste the Gumroad product URL into checkoutUrl and set enabled=true, then push (site redeploys). Product: Gumroad membership, EUR 19/month, all roles in one CSV, new file every Monday. See docs/PREMIUM.md."
 }

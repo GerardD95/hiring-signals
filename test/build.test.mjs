@@ -24,8 +24,13 @@ test('build produces pages, sitemap, kit files and keeps premium out of dist', (
   fs.rmSync('test/tmp', { recursive: true });
 });
 
-test('payments stay off until configured', () => {
+test('buy link appears only when payments are configured', () => {
   const p = JSON.parse(fs.readFileSync('config/payment.json', 'utf8'));
-  assert.equal(p.enabled, false);
-  assert.ok(!/waitlist/i.test('') && !fs.readFileSync('dist/premium/index.html', 'utf8').includes('Buy now</a>'));
+  const html = fs.readFileSync('dist/premium/index.html', 'utf8');
+  if (p.enabled && /^https:\/\//.test(p.checkoutUrl)) {
+    assert.ok(html.includes(`href="${p.checkoutUrl}"`), 'checkout link on premium page');
+  } else {
+    assert.ok(!html.includes('Buy now</a>'), 'no buy button while payments are off');
+    assert.ok(html.includes('Join the waitlist'));
+  }
 });

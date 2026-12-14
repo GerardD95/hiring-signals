@@ -7,8 +7,8 @@ The free site publishes the freshest 25 leads and a 10-lead sample CSV per role.
 
 ## Owner steps to start getting paid
 1. Create a payment-link account the owner controls (e.g. Gumroad, Lemon Squeezy or a Stripe Payment Link). KYC and payout details are owner-only.
-2. Create one product per role list (planned EUR 29/week each) or one bundle (planned EUR 79/month), or start with the single product "All roles".
-3. Put the checkout URL in `config/payment.json`: `"enabled": true`, `"provider"`, `"checkoutUrl"`. Push; the site redeploys and the waitlist buttons become "Buy" buttons.
+2. Product: one Gumroad membership "All roles, refreshed weekly", EUR 19/month (`priceMonthly` in `config/payment.json`).
+3. Put the Gumroad product URL in `config/payment.json` (`"checkoutUrl"`, must start with https://) and set `"enabled": true`. Push; the site redeploys and the waitlist buttons become buy buttons. `npm test` checks the link is on the Premium page.
 4. Fulfilment, weekly and manual at first: open the latest Actions run, download artifact `premium-csv`, upload the CSV to the product (Gumroad lets you replace files and notify buyers). Later this can be automated through the provider API with a repository secret.
 5. Email the waitlist (issue authors) once.
 
