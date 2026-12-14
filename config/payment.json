@@ -1,0 +1,9 @@
+{
+  "enabled": false,
+  "provider": "",
+  "checkoutUrl": "",
+  "currency": "EUR",
+  "plannedPriceRole": 29,
+  "plannedPriceBundle": 79,
+  "note": "Payments are OFF. To enable: owner creates a payment-link account (e.g. Gumroad/Lemon Squeezy/Stripe Payment Link), then set enabled=true, provider and checkoutUrl and redeploy. See docs/PREMIUM.md."
+}

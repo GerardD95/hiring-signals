@@ -1,0 +1,19 @@
+name: Premium waitlist
+description: Tell me when full weekly CSVs go on sale. Public issue, do not post private data.
+title: "Waitlist: "
+labels: [waitlist]
+body:
+  - type: dropdown
+    id: role
+    attributes:
+      label: Which role lists do you want?
+      multiple: true
+      options: [Security, DevOps & SRE, Data engineering, Data science & ML, Product management, Design, Sales, Marketing, Customer success, Recruiting & People, Finance, Operations, Software engineering]
+  - type: input
+    id: use
+    attributes:
+      label: What will you use it for? (sales, recruiting, agency pitching)
+  - type: input
+    id: price
+    attributes:
+      label: What would you pay per week per role list?

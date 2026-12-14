@@ -1,0 +1,7 @@
+{
+  "name": "hiring-signals",
+  "private": true,
+  "type": "module",
+  "scripts": { "fetch": "node scripts/fetch.mjs", "build": "node scripts/build.mjs", "test": "node --test --test-concurrency=1 test/*.test.mjs" },
+  "engines": { "node": ">=20" }
+}
