@@ -63,9 +63,9 @@ ${jsonld.map(ld).join('\n')}
 }
 
 const sig = (l) => `<span class="badge${l.signal === 'New this week' ? ' new' : ''}">${esc(l.signal)}</span>`;
-const where = (l) => esc(l.locations.slice(0, 2).join(' · ') || 'n/a') + (l.locations.length > 2 ? ` +${l.locations.length - 2}` : '');
+const where = (l) => esc(l.locations[0] || 'n/a') + (l.locations.length > 1 ? ` +${l.locations.length - 1}` : '');
 function table(rows, { caption, withRole = false, id = '', blurred = 0, signal = true }) {
-  const body = rows.map((l, i) => `<tr data-regions="${esc(l.regions.join('|'))}"><td class="mono">${i + 1}</td><td data-l="Company"><b>${esc(l.company)}</b></td>${withRole ? `<td data-l="Category">${esc(roleName[l.role])}</td>` : ''}<td data-l="Role"><a href="${esc(l.newest_url)}" rel="noopener nofollow">${esc(l.newest_title)}</a></td><td data-l="Open roles"><b>${l.open_roles}</b> open</td><td data-l="Where">${where(l)}</td><td data-l="Posted"><time datetime="${l.newest_posted}" title="${l.newest_posted ? dateLong(l.newest_posted) : ''}">${rel(l.newest_posted)}</time></td>${signal ? `<td data-l="Signal">${sig(l)}</td>` : ''}</tr>`).join('');
+  const body = rows.map((l, i) => `<tr data-regions="${esc(l.regions.join('|'))}"><td class="mono">${i + 1}</td><td class="c-co" data-l="Company"><b>${esc(l.company)}</b></td>${withRole ? `<td class="c-cat" data-l="Category">${esc(roleName[l.role])}</td>` : ''}<td class="c-role" data-l="Role"><a href="${esc(l.newest_url)}" rel="noopener nofollow">${esc(l.newest_title)}</a></td><td class="c-open" data-l="Open roles"><b>${l.open_roles}</b> open</td><td class="c-where" data-l="Where">${where(l)}</td><td class="c-post" data-l="Posted"><time datetime="${l.newest_posted}" title="${l.newest_posted ? dateLong(l.newest_posted) : ''}">${rel(l.newest_posted)}</time></td>${signal ? `<td class="c-sig" data-l="Signal">${sig(l)}</td>` : ''}</tr>`).join('');
   const ghost = Array.from({ length: blurred }, (_, i) => `<tr class="blur" aria-hidden="true"><td class="mono">${rows.length + i + 1}</td><td data-l="Company">Locked company</td>${withRole ? '<td data-l="Category">Premium</td>' : ''}<td data-l="Role">Premium role title here</td><td data-l="Open roles">00 open</td><td data-l="Where">Premium</td><td data-l="Posted">today</td>${signal ? '<td data-l="Signal">Premium</td>' : ''}</tr>`).join('');
   return `<div class="scroll"><table class="sheet"${id ? ` id="${id}"` : ''}><caption>${esc(caption)}</caption><thead><tr><th class="mono">#</th><th>Company</th>${withRole ? '<th>Category</th>' : ''}<th>Role</th><th>Open roles</th><th>Where</th><th>Posted</th>${signal ? '<th>Signal</th>' : ''}</tr></thead><tbody>${body}${ghost}</tbody></table></div>`;
 }
@@ -73,7 +73,7 @@ function table(rows, { caption, withRole = false, id = '', blurred = 0, signal =
 const payCta = (label, role) => pay.enabled && pay.checkoutUrl
   ? `<a class="btn" href="${esc(pay.checkoutUrl)}" rel="noopener">${label}</a>`
   : `<a class="btn" href="${REPO}/issues/new?template=waitlist.yml&title=${encodeURIComponent('Waitlist: ' + (role || 'all roles'))}" rel="noopener">Join the waitlist (free)</a>`;
-const payNote = pay.enabled ? '' : `<p class="hint">Premium CSVs are not on sale yet. The waitlist is a public GitHub issue (needs a free GitHub account). No payment is taken.</p>`;
+const payNote = pay.enabled ? '' : `<p class="hint">Not on sale yet: pay only when it launches, the waitlist is one email. The waitlist is a public GitHub issue (free account needed). No payment is taken.</p>`;
 
 // ---- role pages
 for (const r of ROLES) {
@@ -127,7 +127,7 @@ write('data/search.json', JSON.stringify({ c: [...cIdx.keys()], j: sj }));
 write('data/summary.json', JSON.stringify({ ...stats, roles: ROLES.map((r) => ({ id: r.id, name: r.name, companies: byRole[r.id].length, new_this_week: newCount(byRole[r.id]) })) }, null, 1));
 
 // ---- home
-const top = [...leads].filter((l) => l.signal === 'New this week' && l.open_roles < 40).sort((a, b) => b.open_roles - a.open_roles).slice(0, 8);
+const top = ROLES.flatMap((r) => byRole[r.id].filter((l) => l.signal === 'New this week' && l.open_roles < 40).sort((a, b) => b.open_roles - a.open_roles).slice(0, 1)).sort((a, b) => b.open_roles - a.open_roles).slice(0, 8);
 const faq = [
   ['Where does the data come from?', 'From the public job-board APIs that companies publish through Greenhouse, Lever and Ashby. Every lead links to the original posting. Nothing is scraped behind a login.'],
   ['Does it include contact emails?', 'No. Only company-level hiring data: company, role, location, posted date and links. That keeps it clean for GDPR and for your outreach tool to enrich.'],
@@ -148,9 +148,9 @@ page({
 <p class="cta"><a class="btn" href="${BASE}roles/devops-sre/">Browse ${fmt.format(byRole['devops-sre'].length)} DevOps leads</a> <a class="btn alt" href="${BASE}samples/devops-sre.csv" download>Free sample CSV</a></p>
 <p class="hint"><label for="role-pick">Or another role:</label> <select id="role-pick" data-base="${BASE}"><option value="">Choose a role…</option>${ROLES.map((r) => `<option value="${r.id}">${esc(r.name)} (${byRole[r.id].length})</option>`).join('')}</select></p>
 <div class="stats" role="group" aria-label="Current numbers">
-<div class="stat"><b>${fmt.format(hiringCompanies)}</b><span>companies hiring</span></div>
+<a class="stat" href="#roles"><b>${fmt.format(hiringCompanies)}</b><span>companies hiring</span></a>
 <div class="stat"><b>${fmt.format(roleJobs)}</b><span>open roles tracked</span></div>
-<div class="stat hl"><b>${fmt.format(stats.new_this_week)}</b><span>new this week</span></div>
+<a class="stat hl" href="#fresh"><b>${fmt.format(stats.new_this_week)}</b><span>new this week</span></a>
 <div class="stat"><b>${dateLong(updated).replace(/ \d{4}$/, '')}</b><span>last refresh</span></div></div>
 <form id="kw-form" class="search" role="search" data-base="${BASE}"><label for="q" class="hint" style="width:100%">Try a keyword in any job title</label><input id="q" name="q" type="search" autocomplete="off" placeholder="kubernetes, SOC 2, Salesforce, SDR…"><button class="btn" type="submit">Search roles</button></form>
 <p class="hint">Examples: <button type="button" class="chip ex">kubernetes</button> <button type="button" class="chip ex">SOC 2</button> <button type="button" class="chip ex">salesforce</button> <button type="button" class="chip ex">SDR</button></p>
@@ -159,14 +159,14 @@ page({
 </div></section>
 <div class="wrap">
 <h2 id="roles">Pick a role, get the list</h2>
-<ul class="grid">${ROLES.map((r) => `<li><a class="card" href="${BASE}roles/${r.id}/"><div class="n">${fmt.format(byRole[r.id].length)}</div><h3>${esc(r.name)}</h3><div class="m">companies hiring · ${fmt.format(newCount(byRole[r.id]))} new this week</div></a></li>`).join('')}</ul>
-<h2>Strongest signals this week</h2>
-${table(top, { caption: 'Companies with the most open roles in a category, posted in the last 7 days', withRole: true, signal: false })}
+<ul class="grid">${ROLES.map((r) => `<li><a class="card" href="${BASE}roles/${r.id}/"><div class="n">${fmt.format(byRole[r.id].length)}</div><h3>${esc(r.name)}</h3><div class="m">${fmt.format(newCount(byRole[r.id]))} new</div></a></li>`).join('')}</ul>
+<h2 id="fresh">Strongest signals this week</h2>
+${table(top, { caption: 'Top company per role category: most open roles, newly posted this week. Several openings in one team usually means a budget was approved', withRole: true, signal: false })}
 <h2>How it works</h2>
 <ol class="steps"><li><b>Pick a role.</b> Security, DevOps, data, sales and ten more.</li><li><b>Scan the leads.</b> Company, role, place, posted date, direct link to the posting.</li><li><b>Take the list.</b> Free sample CSV now; the full weekly CSV is coming as premium.</li></ol>
 <h2>Free vs premium</h2>
-<div class="two"><div class="box"><h3>Free</h3><ul><li>Counts for every role and keyword</li><li>Freshest ${FREE_ROWS} leads per role</li><li>Sample CSV (${SAMPLE_ROWS} leads) per role</li></ul></div>
-<div class="box pro"><h3><span class="badge pro">Premium</span> not on sale yet</h3><ul><li>Every company, every week</li><li>All role titles, locations, regions</li><li>Posting link and careers page, CRM-ready CSV</li></ul><p><b>Planned ${pay.currency === 'EUR' ? '€' : ''}${pay.plannedPriceRole}/week per role.</b> ${payCta('Join the waitlist')}</p></div></div>
+<div class="two eq"><div class="box"><h3>Free</h3><ul><li>Counts for every role and keyword</li><li>Freshest ${FREE_ROWS} leads per role</li><li>Sample CSV (${SAMPLE_ROWS} leads) per role</li></ul></div>
+<div class="box pro"><h3><span class="badge pro">Premium</span> not on sale yet</h3><ul><li>All ${fmt.format(hiringCompanies)} companies instead of the freshest ${FREE_ROWS} per role</li><li>Every role title, location and region</li><li>Posting link and careers page URL</li><li>CSV that imports into Sheets or your CRM</li></ul><p><b>Planned ${pay.currency === 'EUR' ? '€' : ''}${pay.plannedPriceRole} per week per role.</b></p><p>${payCta('Join the waitlist')}</p></div></div>
 <h2>Questions</h2>
 ${faq.map(([q, a]) => `<details${faq[0][0] === q ? ' open' : ''}><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}
 </div>`,

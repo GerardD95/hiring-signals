@@ -14,7 +14,7 @@
         var hits = d.j.filter(function (j) { return j[1].toLowerCase().indexOf(q) > -1; });
         var cos = {}; hits.forEach(function (j) { cos[j[0]] = 1; });
         var n = Object.keys(cos).length;
-        if (!hits.length) { out.innerHTML = '<b>No open roles match “' + esc(q) + '”.</b> Try a broader word like “security” or “data”.'; return; }
+        if (!hits.length) { out.innerHTML = '<b>No open roles match “' + esc(q) + '”.</b> Try a broader word like “security” or “data”, or <a href="' + base + '#roles">pick a role</a>.'; return; }
         var seen = {}, sample = [];
         hits.sort(function (a, b) { return b[3] - a[3]; });
         for (var i = 0; i < hits.length && sample.length < 5; i++) { if (!seen[hits[i][0]]) { seen[hits[i][0]] = 1; sample.push(hits[i]); } }

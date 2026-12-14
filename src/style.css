@@ -101,3 +101,15 @@ details[open] summary::after{content:"\2212"}
  .card{padding:.6rem .7rem}.card .n{font-size:1.4rem}.card h3{font-size:.95rem}.card .m{font-size:.75rem}
  .hero{padding:1.25rem 0 1rem}
 }
+
+a.stat{color:inherit;text-decoration:none}a.stat:hover{background:var(--wash)}
+.two.eq>.box{height:100%}
+@media (max-width:639px){
+ .sheet tr{display:grid;grid-template-columns:1fr auto;gap:0 .5rem;padding:.55rem .6rem}
+ .sheet td{padding:0}.sheet td::before{display:none}
+ .c-co{grid-column:1}.c-open{grid-column:2;text-align:right;font:700 .8rem var(--mono)}
+ .c-role{grid-column:1/-1}.c-where{grid-column:1;color:var(--mute);font-size:.85rem}.c-post{grid-column:2;text-align:right;color:var(--mute);font-size:.85rem}
+ .c-cat,.c-sig{display:none}
+ .sheet tr.blur{display:none}
+ .sheet th{position:static}
+}

@@ -25,7 +25,13 @@ export function buildLeads(jobs, companies, now = Date.now()) {
     list.sort((a, b) => (b.posted || '').localeCompare(a.posted || ''));
     const newest = list[0];
     const age = daysAgo(newest.posted, now);
-    const locs = [...new Set(list.map((j) => j.location).filter((x) => x && !/^(hybrid|in-?office|distributed|on-?site)$/i.test(x.trim())))];
+    const seenCity = new Set();
+    const locs = [];
+    for (const raw of list.flatMap((j) => (j.location || '').split(/;|\|/))) {
+      const x = raw.trim(); const city = x.split(',')[0].trim().toLowerCase();
+      if (!x || /^(hybrid|in-?office|distributed|on-?site)$/i.test(x) || seenCity.has(city)) continue;
+      seenCity.add(city); locs.push(x);
+    }
     const regions = [...new Set(list.map((j) => (j.remote ? 'Remote' : regionOf(j.location))))];
     leads.push({
       company: c.name, role, ats: c.ats,
@@ -33,7 +39,7 @@ export function buildLeads(jobs, companies, now = Date.now()) {
       newest_title: newest.title, newest_posted: newest.posted, days_ago: age,
       newest_url: newest.url,
       titles: list.slice(0, 8).map((j) => j.title),
-      locations: locs.slice(0, 5), regions,
+      locations: locs.slice(0, 8), regions,
       company_open_roles: totals.get(key),
       careers_url: careersUrl(c.ats, c.slug),
       signal: age !== null && age <= 7 ? 'New this week' : list.length >= 3 ? 'Team build-out' : list.length === 1 ? 'Single opening' : 'Active',
