@@ -1,7 +1,7 @@
 {
-  "enabled": false,
+  "enabled": true,
   "provider": "gumroad",
-  "checkoutUrl": "",
+  "checkoutUrl": "https://draadjer.gumroad.com/l/hiring-signals-weekly",
   "currency": "EUR",
   "priceMonthly": 9,
   "note": "Payments go through the Gumroad membership 'hiring-signals-weekly' (weekly files uploaded by the private registry workflow). enabled=true only while that product is published; checkoutUrl is its Gumroad URL."
