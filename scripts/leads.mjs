@@ -34,7 +34,7 @@ export function buildLeads(jobs, companies, now = Date.now()) {
     }
     const regions = [...new Set(list.map((j) => (j.remote ? 'Remote' : regionOf(j.location))))];
     leads.push({
-      company: c.name, role, ats: c.ats,
+      key: g, company: c.name, role, ats: c.ats,
       open_roles: list.length,
       newest_title: newest.title, newest_posted: newest.posted, days_ago: age,
       newest_url: newest.url,
@@ -51,9 +51,10 @@ export function buildLeads(jobs, companies, now = Date.now()) {
 }
 
 const esc = (v) => { const s = String(v ?? ''); return /[",\n\r]/.test(s) || /^[=+\-@]/.test(s) ? `"${(/^[=+\-@]/.test(s) ? "'" : '') + s.replace(/"/g, '""')}"` : s; };
-export const CSV_COLS = ['company', 'role_category', 'signal', 'open_roles_in_category', 'newest_role_title', 'newest_posted', 'newest_job_url', 'all_role_titles', 'locations', 'regions', 'company_total_open_roles', 'careers_page_url', 'ats_source'];
+export const CSV_COLS = ['company', 'role_category', 'signal', 'open_roles_in_category', 'newest_role_title', 'newest_posted', 'newest_job_url', 'all_role_titles', 'locations', 'regions', 'company_total_open_roles', 'careers_page_url', 'ats_source', 'first_seen', 'new_since_last_week'];
 export function toCsv(leads) {
   const roleName = Object.fromEntries(ROLES.map((r) => [r.id, r.name]));
-  const rows = leads.map((l) => [l.company, roleName[l.role], l.signal, l.open_roles, l.newest_title, l.newest_posted, l.newest_url, l.titles.join('; '), l.locations.join('; '), l.regions.join('; '), l.company_open_roles, l.careers_url, l.ats]);
-  return [CSV_COLS.join(','), ...rows.map((r) => r.map(esc).join(','))].join('\r\n') + '\r\n';
+  const rows = leads.map((l) => [l.company, roleName[l.role], l.signal, l.open_roles, l.newest_title, l.newest_posted, l.newest_url, l.titles.join('; '), l.locations.join('; '), l.regions.join('; '), l.company_open_roles, l.careers_url, l.ats, l.first_seen || '', l.is_new ? 'yes' : 'no']);
+  // BOM so Excel opens accented company names correctly
+  return '\uFEFF' + [CSV_COLS.join(','), ...rows.map((r) => r.map(esc).join(','))].join('\r\n') + '\r\n';
 }

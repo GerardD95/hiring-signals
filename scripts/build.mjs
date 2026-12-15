@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROLES } from './roles.mjs';
 import { buildLeads, toCsv, CSV_COLS } from './leads.mjs';
+import { loadSeen, applySeen, saveSeen } from './seen.mjs';
 
 const BASE = process.env.SITE_BASE || '/hiring-signals/';
 const ORIGIN = process.env.SITE_ORIGIN || 'https://gerardd95.github.io';
@@ -23,12 +24,17 @@ const rel = (iso) => { if (!iso) return 'n/a'; const d = Math.floor((now - new D
 const url = (p = '') => ORIGIN + BASE + p;
 
 const leads = buildLeads(raw.jobs, companies, now);
+const SEEN = process.env.SEEN || (process.env.GITHUB_ACTIONS ? 'data/seen.json' : 'test/tmp/seen.local.json'); // only CI writes the committed state
+const seenState = applySeen(leads, loadSeen(SEEN), updated);
+saveSeen(SEEN, seenState);
+const tracking = seenState.baseline < updated; // false on the first run: nothing can be "new" yet
+const newNames = (list) => list.filter((l) => l.is_new).length;
 const byRole = Object.fromEntries(ROLES.map((r) => [r.id, leads.filter((l) => l.role === r.id)]));
 const roleName = Object.fromEntries(ROLES.map((r) => [r.id, r.name]));
 const newCount = (list) => list.filter((l) => l.signal === 'New this week').length;
 const hiringCompanies = new Set(leads.map((l) => l.company)).size;
 const roleJobs = leads.reduce((a, l) => a + l.open_roles, 0);
-const stats = { updated, companies_hiring: hiringCompanies, open_roles: roleJobs, new_this_week: newCount(leads), boards: raw.boards, lead_rows: leads.length };
+const stats = { updated, companies_hiring: hiringCompanies, open_roles: roleJobs, new_this_week: newCount(leads), new_to_list: tracking ? newNames(leads) : null, new_tracking_since: seenState.baseline, boards: raw.boards, lead_rows: leads.length };
 
 const dist = 'dist';
 fs.rmSync(dist, { recursive: true, force: true });
@@ -94,7 +100,7 @@ for (const r of ROLES) {
     body: `<div class="wrap">
 <p class="crumbs"><a href="${BASE}">Hiring signals</a> / ${esc(r.name)}</p>
 <h1><mark>${fmt.format(n)}</mark> companies are hiring ${esc(r.name)} right now</h1>
-<p class="lede">${esc(r.blurb)}. ${fmt.format(jobsN)} open roles across ${fmt.format(n)} companies, ${fmt.format(nNew)} posted in the last 7 days. Updated ${dateLong(updated)}.</p>
+<p class="lede">${esc(r.blurb)}. ${fmt.format(jobsN)} open roles across ${fmt.format(n)} companies, ${fmt.format(nNew)} posted in the last 7 days${tracking ? `, ${fmt.format(newNames(list))} companies new to this list since last week` : ''}. Updated ${dateLong(updated)}.</p>
 <p><a class="btn" href="${BASE}samples/${r.id}.csv" download>Download free sample (${SAMPLE_ROWS} leads, CSV)</a></p>
 <h2>Freshest ${shown.length} leads</h2>
 <div class="regions" role="group" aria-label="Filter by region"><button type="button" class="chip" data-region="" aria-pressed="true">All</button><button type="button" class="chip" data-region="Remote" aria-pressed="false">Remote</button><button type="button" class="chip" data-region="Europe" aria-pressed="false">Europe</button><button type="button" class="chip" data-region="North America" aria-pressed="false">North America</button></div>
@@ -124,7 +130,7 @@ for (const j of raw.jobs) {
   sj.push([cIdx.get(name), j.title, rIdx[role], dates(j.posted)]);
 }
 write('data/search.json', JSON.stringify({ c: [...cIdx.keys()], j: sj }));
-write('data/summary.json', JSON.stringify({ ...stats, roles: ROLES.map((r) => ({ id: r.id, name: r.name, companies: byRole[r.id].length, new_this_week: newCount(byRole[r.id]) })) }, null, 1));
+write('data/summary.json', JSON.stringify({ ...stats, roles: ROLES.map((r) => ({ id: r.id, name: r.name, companies: byRole[r.id].length, new_this_week: newCount(byRole[r.id]), new_to_list: tracking ? newNames(byRole[r.id]) : null })) }, null, 1));
 
 // ---- home
 const top = ROLES.flatMap((r) => byRole[r.id].filter((l) => l.signal === 'New this week' && l.open_roles < 40).sort((a, b) => b.open_roles - a.open_roles).slice(0, 1)).sort((a, b) => b.open_roles - a.open_roles).slice(0, 8);
@@ -173,7 +179,7 @@ ${faq.map(([q, a]) => `<details${faq[0][0] === q ? ' open' : ''}><summary>${esc(
 });
 
 // ---- premium
-const cols = { company: 'Company name', role_category: 'Role category', signal: 'New this week / Team build-out / Single opening / Active', open_roles_in_category: 'How many roles are open in that category', newest_role_title: 'Newest matching role', newest_posted: 'Posting date', newest_job_url: 'Direct link to the posting', all_role_titles: 'Up to 8 matching titles', locations: 'Locations', regions: 'Remote / Europe / North America / Other', company_total_open_roles: 'All open roles at the company', careers_page_url: 'Company job board', ats_source: 'Greenhouse, Lever or Ashby' };
+const cols = { company: 'Company name', role_category: 'Role category', signal: 'New this week / Team build-out / Single opening / Active', open_roles_in_category: 'How many roles are open in that category', newest_role_title: 'Newest matching role', newest_posted: 'Posting date', newest_job_url: 'Direct link to the posting', all_role_titles: 'Up to 8 matching titles', locations: 'Locations', regions: 'Remote / Europe / North America / Other', company_total_open_roles: 'All open roles at the company', careers_page_url: 'Company job board', ats_source: 'Greenhouse, Lever or Ashby', first_seen: `Date this company first appeared in this role category in our weekly runs (tracking since ${dateLong(seenState.baseline)})`, new_since_last_week: 'yes if the company is new to this role category in the last 7 days: a fresh name, not just a fresh posting' };
 const sample3 = leads.slice(0, 3);
 page({
   path: 'premium/', cur: 'premium', title: 'Premium hiring-signal CSVs (waitlist) | hiring signals',
@@ -199,7 +205,7 @@ page({
   body: `<div class="wrap"><p class="crumbs"><a href="${BASE}">Hiring signals</a> / How it works</p>
 <h1>How it works</h1>
 <h2>Sources</h2><p>Each weekly run reads the public job-board APIs of ${raw.boards} companies on Greenhouse, Lever and Ashby. These are the same feeds companies embed on their own careers pages. We send an identifying User-Agent, a small number of parallel requests, and never log in to anything.</p>
-<h2>Method</h2><ol><li>Every open posting is classified into one of ${ROLES.length} role categories by its title.</li><li>Postings are grouped per company and role into one lead.</li><li>Signal: <b>New this week</b> (newest posting is 7 days old or less), <b>Team build-out</b> (3 or more open roles in the category), <b>Single opening</b>, or <b>Active</b>.</li></ol>
+<h2>Method</h2><ol><li>Every open posting is classified into one of ${ROLES.length} role categories by its title.</li><li>Postings are grouped per company and role into one lead.</li><li>Each lead remembers when it was first seen (tracking since ${dateLong(seenState.baseline)}), so the full CSV can mark companies that are <b>new to a role category since last week</b>, even when their posting is older. A lead that disappears for more than 60 days counts as new when it returns.</li><li>Signal: <b>New this week</b> (newest posting is 7 days old or less), <b>Team build-out</b> (3 or more open roles in the category), <b>Single opening</b>, or <b>Active</b>.</li></ol>
 <h2>Limits</h2><p>Coverage is ${raw.boards} companies, mostly tech. Title matching is heuristic, so a few rows can be misfiled. A posting date is the date the company published it. A single opening is not proof of a first hire.</p>
 <h2 id="privacy">Privacy</h2><p>No accounts, no cookies, no tracking scripts. An anonymous, cookie-free counter adds one to a public tally for page views, sessions and a coarse referrer type (search, social, direct). Nothing identifies you. It is skipped when Do Not Track is on. The waitlist is a public GitHub issue you create yourself.</p>
 <h2 id="terms">Data and terms</h2><p>Data is public job-posting information, shown as a preview with links to the original postings. Company names and postings belong to their owners. Open an issue on <a href="${REPO}/issues">GitHub</a> to ask for a company to be removed.</p></div>`,
