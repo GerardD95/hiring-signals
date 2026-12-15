@@ -76,10 +76,12 @@ function table(rows, { caption, withRole = false, id = '', blurred = 0, signal =
   return `<div class="scroll"><table class="sheet"${id ? ` id="${id}"` : ''}><caption>${esc(caption)}</caption><thead><tr><th class="mono">#</th><th>Company</th>${withRole ? '<th>Category</th>' : ''}<th>Role</th><th>Open roles</th><th>Where</th><th>Posted</th>${signal ? '<th>Signal</th>' : ''}</tr></thead><tbody>${body}${ghost}</tbody></table></div>`;
 }
 
-const payCta = (label, role) => pay.enabled && pay.checkoutUrl
+const ON = Boolean(pay.enabled && pay.checkoutUrl);
+const PRICE = `${pay.currency === 'EUR' ? '€' : '$'}${pay.priceMonthly}`;
+const payCta = (label, role) => ON
   ? `<a class="btn" href="${esc(pay.checkoutUrl)}" rel="noopener">${label}</a>`
   : `<a class="btn" href="${REPO}/issues/new?template=waitlist.yml&title=${encodeURIComponent('Waitlist: ' + (role || 'all roles'))}" rel="noopener">Join the waitlist (free)</a>`;
-const payNote = pay.enabled ? '' : `<p class="hint">Not on sale yet: pay only when it launches, the waitlist is one email. The waitlist is a public GitHub issue (free account needed). No payment is taken.</p>`;
+const payNote = ON ? `<p class="hint">${PRICE} per month, every role category, a new CSV in your Gumroad library every Monday. Cancel any time. Checkout and VAT handled by Gumroad.</p>` : `<p class="hint">Not on sale yet: pay only when it launches, the waitlist is one email. The waitlist is a public GitHub issue (free account needed). No payment is taken.</p>`;
 
 // ---- role pages
 for (const r of ROLES) {
@@ -108,7 +110,7 @@ for (const r of ROLES) {
 <p class="hint" id="filter-count" role="status" aria-live="polite"></p>
 ${table(shown, { caption: `Freshest ${shown.length} of ${n} companies hiring ${r.name}, newest posting first`, id: 'leads', blurred: n > shown.length ? 3 : 0 })}
 ${n > shown.length ? `<div class="callout"><h3><span class="badge pro">Premium</span> The other ${fmt.format(n - shown.length)} companies</h3>
-<p>Full weekly CSV: every company, all role titles, locations and regions, direct posting links and careers pages, ready for your CRM. Planned price ${pay.currency === 'EUR' ? '€' : ''}${pay.plannedPriceRole} per role list.</p>${payCta('Buy the full list', r.name)}${payNote}</div>` : ''}
+<p>Full weekly CSV: every company, all role titles, locations and regions, direct posting links and careers pages, a first-seen date that flags companies new since last week, ready for your CRM. ${ON ? '' : `Planned price ${PRICE} per month for all roles.`}</p>${payCta(`Get the full list, ${PRICE}/month`, r.name)}${payNote}</div>` : ''}
 <h2>Other roles</h2>
 <ul class="chips">${ROLES.filter((x) => x.id !== r.id).map((x) => `<li><a href="${BASE}roles/${x.id}/">${esc(x.name)}</a></li>`).join('')}</ul>
 <p class="hint">Source: public job boards the companies publish themselves. Each link goes to the company's own posting. No contact details are included.</p>
@@ -139,7 +141,7 @@ const faq = [
   ['Does it include contact emails?', 'No. Only company-level hiring data: company, role, location, posted date and links. That keeps it clean for GDPR and for your outreach tool to enrich.'],
   ['How fresh is it?', `Refreshed weekly by an automated job. Last refresh: ${dateLong(updated)}.`],
   ['How many companies are covered?', `${raw.boards} company job boards today, mostly tech and scale-ups. Coverage grows over time, and it is not every company.`],
-  ['Is the full CSV for sale?', 'Not yet. The free preview and sample CSVs are live. Join the waitlist on the Premium page and you will be told when full CSVs open.'],
+  ['Is the full CSV for sale?', ON ? `Yes: ${PRICE} per month for every role category, as a membership on Gumroad. A new CSV lands in your Gumroad library every Monday; cancel any time. The free preview and sample CSVs stay free.` : 'Not yet. The free preview and sample CSVs are live. Join the waitlist on the Premium page and you will be told when full CSVs open.'],
 ];
 page({
   path: '', cur: '', title: 'Companies hiring now: weekly lead lists by role | hiring signals',
@@ -169,10 +171,10 @@ page({
 <h2 id="fresh">Strongest signals this week</h2>
 ${table(top, { caption: 'Top company per role category: most open roles, newly posted this week. Several openings in one team usually means a budget was approved', withRole: true, signal: false })}
 <h2>How it works</h2>
-<ol class="steps"><li><b>Pick a role.</b> Security, DevOps, data, sales and ten more.</li><li><b>Scan the leads.</b> Company, role, place, posted date, direct link to the posting.</li><li><b>Take the list.</b> Free sample CSV now; the full weekly CSV is coming as premium.</li></ol>
+<ol class="steps"><li><b>Pick a role.</b> Security, DevOps, data, sales and ten more.</li><li><b>Scan the leads.</b> Company, role, place, posted date, direct link to the posting.</li><li><b>Take the list.</b> Free sample CSV now; ${ON ? `the full weekly CSV is ${PRICE} per month` : 'the full weekly CSV is coming as premium'}.</li></ol>
 <h2>Free vs premium</h2>
 <div class="two eq"><div class="box"><h3>Free</h3><ul><li>Counts for every role and keyword</li><li>Freshest ${FREE_ROWS} leads per role</li><li>Sample CSV (${SAMPLE_ROWS} leads) per role</li></ul></div>
-<div class="box pro"><h3><span class="badge pro">Premium</span> not on sale yet</h3><ul><li>All ${fmt.format(hiringCompanies)} companies instead of the freshest ${FREE_ROWS} per role</li><li>Every role title, location and region</li><li>Posting link and careers page URL</li><li>CSV that imports into Sheets or your CRM</li></ul><p><b>Planned ${pay.currency === 'EUR' ? '€' : ''}${pay.plannedPriceRole} per week per role.</b></p><p>${payCta('Join the waitlist')}</p></div></div>
+<div class="box pro"><h3><span class="badge pro">Premium</span> ${ON ? 'every Monday' : 'not on sale yet'}</h3><ul><li>All ${fmt.format(hiringCompanies)} companies instead of the freshest ${FREE_ROWS} per role</li><li>Every role title, location and region</li><li>Posting link and careers page URL</li><li>New-since-last-week flag per company</li><li>CSV that imports into Sheets or your CRM</li></ul><p><b>${ON ? '' : 'Planned '}${PRICE} per month, all roles${ON ? ', cancel any time' : ''}.</b></p><p>${payCta(`Subscribe, ${PRICE}/month`)}</p></div></div>
 <h2>Questions</h2>
 ${faq.map(([q, a]) => `<details${faq[0][0] === q ? ' open' : ''}><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}
 </div>`,
@@ -184,12 +186,12 @@ const sample3 = leads.slice(0, 3);
 page({
   path: 'premium/', cur: 'premium', title: 'Premium hiring-signal CSVs (waitlist) | hiring signals',
   desc: 'Full weekly CSV of every company hiring a role: titles, locations, posting links, careers page. Not on sale yet; join the waitlist.',
-  jsonld: [{ '@context': 'https://schema.org', '@type': 'Product', name: 'Weekly hiring-signal CSV', description: 'Full weekly CSV of companies hiring a given role, from public job boards.', brand: { '@type': 'Brand', name: 'hiring signals' } }],
+  jsonld: [{ '@context': 'https://schema.org', '@type': 'Product', name: 'Weekly hiring-signal CSV', description: 'Full weekly CSV of companies hiring a given role, from public job boards.', brand: { '@type': 'Brand', name: 'hiring signals' }, ...(ON ? { offers: { '@type': 'Offer', price: String(pay.priceMonthly), priceCurrency: pay.currency, url: pay.checkoutUrl, availability: 'https://schema.org/InStock' } } : {}) }],
   body: `<div class="wrap"><p class="crumbs"><a href="${BASE}">Hiring signals</a> / Premium</p>
 <h1>The full list, <mark>every week</mark></h1>
 <p class="lede">The free pages show the freshest ${FREE_ROWS} leads. Premium is the whole CSV for a role, regenerated weekly, ready to import into your CRM or outreach tool.</p>
-<div class="callout"><h2 style="margin-top:0"><span class="badge pro">Status</span> ${pay.enabled ? 'On sale' : 'Not on sale yet'}</h2>
-<p>${pay.enabled ? 'Pick a role list or the bundle.' : 'Premium is not open for purchase and nothing here takes payment. Join the waitlist and you will be told when it opens.'} Planned pricing: ${pay.currency === 'EUR' ? '€' : ''}${pay.plannedPriceRole} per role list per week, or ${pay.currency === 'EUR' ? '€' : ''}${pay.plannedPriceBundle} per month for all roles.</p>${payCta('Buy now')}${payNote}</div>
+<div class="callout"><h2 style="margin-top:0"><span class="badge pro">Status</span> ${ON ? 'On sale' : 'Not on sale yet'}</h2>
+<p>${ON ? `${PRICE} per month for every role category in one CSV (plus one CSV per category), a new file every Monday, built automatically from the public job boards.` : `Premium is not open for purchase and nothing here takes payment. Join the waitlist and you will be told when it opens. Planned price: ${PRICE} per month for all roles.`}</p>${payCta(`Subscribe on Gumroad, ${PRICE}/month`)}${payNote}</div>
 <h2>What is in each row</h2>
 <div class="scroll"><table class="sheet"><caption>CSV columns</caption><thead><tr><th>Column</th><th>Meaning</th></tr></thead><tbody>${CSV_COLS.map((c) => `<tr><td data-l="Column"><code>${c}</code></td><td data-l="Meaning">${esc(cols[c])}</td></tr>`).join('')}</tbody></table></div>
 <h2>Real rows from this week</h2>

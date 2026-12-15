@@ -29,8 +29,15 @@ test('build produces pages, sitemap, kit files and keeps premium out of dist', (
   fs.rmSync('test/tmp', { recursive: true });
 });
 
-test('payments stay off until configured', () => {
+test('checkout link appears only when payments are on, and only to Gumroad', () => {
   const p = JSON.parse(fs.readFileSync('config/payment.json', 'utf8'));
-  assert.equal(p.enabled, false);
-  assert.ok(!/waitlist/i.test('') && !fs.readFileSync('dist/premium/index.html', 'utf8').includes('Buy now</a>'));
+  const prem = fs.readFileSync('dist/premium/index.html', 'utf8');
+  if (p.enabled) {
+    assert.match(p.checkoutUrl, /^https:\/\/[a-z0-9-]+\.gumroad\.com\/l\//);
+    assert.ok(prem.includes(`href="${p.checkoutUrl}"`));
+    assert.match(prem, /"priceCurrency":"EUR"/);
+  } else {
+    assert.ok(!prem.includes('gumroad.com'));
+    assert.match(prem, /Not on sale yet/);
+  }
 });

@@ -67,3 +67,18 @@ test('applySeen: a newly covered board is baseline, a new role at a known board 
   applySeen(y, st, '2026-12-28');
   assert.equal(y[0].is_new, false); assert.equal(y[1].is_new, true, 'later new role at that board is new');
 });
+
+test('buildLeads: one row per company and role across boards; posting links are https', () => {
+  const cos = [{ slug: 'acme', ats: 'greenhouse', name: 'Acme' }, { slug: 'acme', ats: 'ashby', name: 'Acme ' }];
+  const l = buildLeads([
+    { ats: 'greenhouse', slug: 'acme', title: 'Sales Manager', posted: '2026-12-12', id: 1, url: 'http://acme.com/jobs/1', location: 'Berlin' },
+    { ats: 'ashby', slug: 'acme', title: 'Account Executive', posted: '2026-12-10', id: 2, url: 'https://x/2', location: 'Berlin' },
+    { ats: 'ashby', slug: 'acme', title: 'Sales Director', posted: '2026-12-09', id: 3, url: 'jobs/3', location: 'Berlin' },
+  ], cos, now);
+  const sales = l.filter((x) => x.role === 'sales');
+  assert.equal(sales.length, 1);
+  assert.equal(sales[0].open_roles, 2);
+  assert.match(sales[0].newest_url, /^https:\/\//);
+  const g = buildLeads([{ ats: 'greenhouse', slug: 'acme', title: 'Sales Manager', posted: '2026-12-12', id: 1, url: 'http://acme.com/jobs/1', location: 'Berlin' }], cos, now);
+  assert.equal(g[0].newest_url, 'https://acme.com/jobs/1');
+});

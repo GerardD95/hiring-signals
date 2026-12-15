@@ -3,6 +3,8 @@ import { ROLES, roleOf, regionOf } from './roles.mjs';
 import { careersUrl } from './ats.mjs';
 
 const DAY = 86400000;
+// Postings on a company's own site are sometimes http://; serve https, and fall back to the board.
+export const safeUrl = (u, fallback) => (/^https:\/\//i.test(u || '') ? u : /^http:\/\//i.test(u || '') ? 'https://' + u.slice(7) : fallback);
 export const daysAgo = (iso, now) => (iso ? Math.floor((now - new Date(iso + 'T00:00:00Z')) / DAY) : null);
 
 export function buildLeads(jobs, companies, now = Date.now()) {
@@ -37,7 +39,7 @@ export function buildLeads(jobs, companies, now = Date.now()) {
       key: g, company: c.name, role, ats: c.ats,
       open_roles: list.length,
       newest_title: newest.title, newest_posted: newest.posted, days_ago: age,
-      newest_url: newest.url,
+      newest_url: safeUrl(newest.url, careersUrl(c.ats, c.slug)),
       titles: list.slice(0, 8).map((j) => j.title),
       locations: locs.slice(0, 8), regions,
       company_open_roles: totals.get(key),
@@ -45,6 +47,14 @@ export function buildLeads(jobs, companies, now = Date.now()) {
       signal: age !== null && age <= 7 ? 'New this week' : list.length >= 3 ? 'Team build-out' : list.length === 1 ? 'Single opening' : 'Active',
     });
   }
+  // a company on two job boards: keep one row per company and role (the board with more openings)
+  const best = new Map();
+  for (const l of leads) {
+    const k = `${l.company.trim().toLowerCase()}|${l.role}`;
+    const cur = best.get(k);
+    if (!cur || l.open_roles > cur.open_roles) best.set(k, l);
+  }
+  leads.length = 0; leads.push(...best.values());
   // freshest first, then more openings
   leads.sort((a, b) => (b.newest_posted || '').localeCompare(a.newest_posted || '') || b.open_roles - a.open_roles || a.company.localeCompare(b.company));
   return leads;
