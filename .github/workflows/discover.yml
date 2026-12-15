@@ -1,0 +1,32 @@
+name: Discover company job boards
+# Probes config/candidates.txt on Greenhouse, Lever and Ashby, keeps boards with 3+ open jobs
+# in config/companies.json, commits the change and redeploys the site.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 3 1 * *'
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: discover
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/discover.mjs config/candidates.txt
+      - name: Commit and redeploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet config/companies.json; then echo "no new boards"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Discover: $(node -e "console.log(JSON.parse(require('fs').readFileSync('config/companies.json')).length)") company boards"
+          git push
+          gh workflow run pages.yml --ref main
