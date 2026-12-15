@@ -5,7 +5,7 @@ This week 94 companies have open DevOps/SRE roles on their public job boards, 25
 
 ## Indie Hackers
 Title: I built a $0 weekly "who is hiring" lead list from public ATS feeds
-Body: GitHub Actions pulls the public Greenhouse/Lever/Ashby job-board APIs for ~170 companies every Monday, groups openings by role, and publishes static pages plus a sample CSV per role. No emails, no personal data. Free preview is live, full CSV is behind a waitlist while I find out whether anyone wants it. Source: https://github.com/GerardD95/hiring-signals. What role list would you actually pay for?
+Body: GitHub Actions pulls the public Greenhouse/Lever/Ashby job-board APIs for ~1,700 companies every Monday, groups openings by role, and publishes static pages plus a sample CSV per role. No emails, no personal data. Free preview and sample CSVs are live; the full weekly CSV (every company, every role, with a new-since-last-week flag) is EUR 9/month. Source: https://github.com/GerardD95/hiring-signals. What role list would you actually pay for?
 
 ## Show HN (later)
 Show HN: Weekly lists of companies hiring a given role, from public job-board APIs

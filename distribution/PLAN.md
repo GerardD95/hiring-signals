@@ -8,4 +8,4 @@
 6. **Show HN**: only when the premium path is live, framed as an open pipeline.
 7. **Directories**: Product Hunt later, AlternativeTo, "awesome" lists for sales intelligence and job data.
 
-Metric to watch: weekly uniques per role page, sample CSV downloads (not tracked; use waitlist issues as the signal).
+Metric to watch: weekly uniques per role page, sample CSV downloads (not tracked; use Gumroad members as the signal).
